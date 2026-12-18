@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Ultrasonic Radar | ESP32 simulation</title>
+<style>
+  :root{--bg:#071114;--panel:#0b1a1e;--line:#284248;--text:#eef5f4;--muted:#9eb9b9;--green:#75f9c7}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(ellipse at 30% 0%,#123132,var(--bg) 60%);color:var(--text);font:15px/1.6 system-ui,sans-serif;min-height:100vh}
+  main{max-width:1250px;margin:auto;padding:34px 28px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:24px}
+  .eyebrow{font:700 12px monospace;letter-spacing:.13em;color:var(--green);text-transform:uppercase}
+  h1{font-size:clamp(30px,4vw,54px);letter-spacing:-.04em;line-height:1.12;margin:9px 0 4px}
+  p{margin:0;color:var(--muted)}
+  .tag{color:var(--green);font:700 12px monospace;background:#11312b;border:1px solid #347367;border-radius:30px;padding:9px 14px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:16px;align-items:start}
+  .card{border:1px solid var(--line);border-radius:15px;background:var(--panel);overflow:hidden}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .bar strong,.label{font:700 12px monospace;letter-spacing:.09em}
+  .bar span{color:var(--muted);font-size:12px}
+  canvas{display:block;width:100%;height:auto;background:#061513;cursor:crosshair;touch-action:manipulation}
+  .note{padding:14px 17px;border-top:1px solid var(--line);font-size:13px}
+  aside{display:grid;gap:16px}
+  .card-pad{padding:19px}
+  .label{color:var(--muted);text-transform:uppercase}
+  .reading{color:var(--green);font:700 41px/1.2 monospace;display:block;margin:9px 0}
+  .small{font-size:13px;color:var(--muted)}
+  .divider{border-top:1px solid var(--line);margin:17px 0}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat b{display:block;font:700 19px monospace;color:var(--text);margin-top:7px}
+  button{cursor:pointer;border:1px solid #426469;background:#132c30;color:var(--text);border-radius:8px;padding:11px 12px;font:600 14px system-ui;width:100%}
+  button:hover{background:#214148}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+  .primary{background:var(--green);color:#052019;border-color:var(--green)}
+  .primary:hover{background:#a0ffdd}.buttons{display:grid;gap:9px;margin-top:16px}
+  label{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin-top:10px}
+  input[type=range]{accent-color:var(--green);width:100%;margin-top:12px}
+  a{color:var(--green)}
+  footer{margin-top:25px;color:var(--muted);font-size:13px}
+  @media(max-width:820px){main{padding:22px 15px}.layout{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}}
+  @media(max-width:530px){aside{grid-template-columns:1fr}.bar{padding:12px}.note{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">ESP32 / Ultrasonic perception</div>
+      <h1>Radar simulator</h1>
+      <p>Explore the polar scan and nearest-object logic from the ESP32 firmware.</p>
+    </div>
+    <span class="tag">SYNTHETIC DATA</span>
+  </header>
+  <div class="layout">
+    <section class="card">
+      <div class="bar"><strong>POLAR SCAN</strong><span>20–160° · 50 cm display limit</span></div>
+      <canvas id="radar" width="960" height="545" aria-label="Simulated radar sweep; click within the scanning sector to insert a synthetic target"></canvas>
+      <p class="note">Click or tap within the green scan sector to add a simulated obstacle. Bright dots are stored readings; white outlines indicate synthetic target positions.</p>
+    </section>
+    <aside>
+      <section class="card card-pad">
+        <div class="label">Nearest after sweep</div>
+        <output class="reading" id="nearest">—</output>
+        <p id="bearing" class="small">Awaiting first completed sweep</p>
+        <div class="divider"></div>
+        <div class="stats">
+          <div class="stat"><span class="label">Angle</span><b id="angle">20°</b></div>
+          <div class="stat"><span class="label">Targets</span><b id="count">3</b></div>
+          <div class="stat"><span class="label">Sweeps</span><b id="sweeps">0</b></div>
+          <div class="stat"><span class="label">Direction</span><b id="direction">→</b></div>
+        </div>
+      </section>
+      <section class="card card-pad">
+        <div class="label">Scan controls</div>
+        <label for="speed">Simulation speed <output id="speedLabel">60°/s</output></label>
+        <input id="speed" type="range" min="20" max="180" step="20" value="60">
+        <div class="buttons">
+          <button class="primary" id="pause">Pause sweep</button>
+          <button id="add">Add random target</button>
+          <button id="clear">Clear targets</button>
+          <button id="reset">Reset demo</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <footer>Visual demonstration only. Synthetic targets and scan rate do not represent measured hardware performance. <a href="../README.md">Project documentation</a></footer>
+</main>
+<script>
+const canvas = document.getElementById('radar'), ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+const min = 20, max = 160, range = 50, cx = 480, cy = 68, radius = 428;
+const sample = [{angle:38,d:34},{angle:104,d:18},{angle:145,d:41}];
+let targets, seen, angle, dir, sweeps, paused = false, accumulated = 0;
+const rad = a => a*Math.PI/180;
+const point = (a,d) => [cx+radius*d/range*Math.cos(rad(a)),cy+radius*d/range*Math.sin(rad(a))];
+
+function reset(){
+  targets = sample.map(t=>({...t})); seen = Array(181).fill(0);
+  angle=min; dir=1; sweeps=0; accumulated=0; paused=false;
+  $('pause').textContent='Pause sweep'; $('nearest').textContent='—';
+  $('bearing').textContent='Awaiting first completed sweep';
+  refresh();
+}
+function refresh(){
+  $('angle').textContent=angle+'°'; $('count').textContent=targets.length;
+  $('direction').textContent=dir>0?'→':'←'; $('sweeps').textContent=sweeps;
+}
+function report(){
+  let best=-1;
+  for(let a=min;a<=max;a++)
+    if(seen[a]>0 && seen[a]<range && (best<0 || seen[a]<seen[best])) best=a;
+  $('nearest').textContent=best<0?'—':seen[best]+' cm';
+  $('bearing').textContent=best<0?'Nothing in range':'At '+best+'° • latest complete sweep';
+}
+function step(){
+  let nearest=Infinity;
+  for(const t of targets) if(Math.abs(t.angle-angle)<=2) nearest=Math.min(nearest,t.d);
+  seen[angle]=nearest<range?Math.round(nearest):0;
+  if((angle===max&&dir>0)||(angle===min&&dir<0)){
+    sweeps++; report(); dir=-dir;
+  }else angle+=dir;
+  refresh();
+}
+function line(x1,y1,x2,y2,colour,width=1){
+  ctx.strokeStyle=colour; ctx.lineWidth=width;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+}
+function draw(){
+  ctx.fillStyle='#061513';ctx.fillRect(0,0,canvas.width,canvas.height);
+  for(let x=0;x<canvas.width;x+=32)line(x,0,x,canvas.height,'#102b29');
+  for(let y=0;y<canvas.height;y+=32)line(0,y,canvas.width,y,'#102b29');
+  ctx.fillStyle='#0e2720';ctx.beginPath();ctx.moveTo(cx,cy);
+  ctx.arc(cx,cy,radius,rad(min),rad(max));ctx.closePath();ctx.fill();
+  for(const d of [10,20,30,40,50]){
+    ctx.beginPath();ctx.arc(cx,cy,radius*d/range,0,Math.PI);
+    ctx.strokeStyle=d===50?'#64cba7':'#27564a';ctx.lineWidth=d===50?1.8:1;ctx.stroke();
+    ctx.fillStyle='#92beac';ctx.font='14px monospace';
+    ctx.fillText(d+' cm',cx+8,cy+radius*d/range-7);
+  }
+  for(const a of [20,45,90,135,160]){
+    const p=point(a,range);line(cx,cy,p[0],p[1],'#35795e');
+    const l=point(a,range+3.4);ctx.fillStyle='#a7cabc';ctx.font='15px monospace';
+    ctx.textAlign='center';ctx.fillText(a+'°',l[0],l[1]);ctx.textAlign='left';
+  }
+  const trailing=Math.max(min,Math.min(max,angle-dir*19));
+  const gradient=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);
+  gradient.addColorStop(0,'rgba(117,249,199,.32)');gradient.addColorStop(1,'rgba(117,249,199,.04)');
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,radius,rad(Math.min(angle,trailing)),rad(Math.max(angle,trailing)));ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
+  for(const t of targets){
+    const [x,y]=point(t.angle,t.d);ctx.strokeStyle='#c9e6de';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.stroke();
+  }
+  for(let a=min;a<=max;a++) if(seen[a]>0&&seen[a]<range){
+    const [x,y]=point(a,seen[a]);ctx.shadowColor='#6dffd0';ctx.shadowBlur=10;
+    ctx.fillStyle='#78ffd0';ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  }
+  const tip=point(angle,range);line(cx,cy,tip[0],tip[1],'#86ffcb',2.5);
+  ctx.beginPath();ctx.arc(cx,cy,5,0,Math.PI*2);ctx.fillStyle='#e1fff1';ctx.fill();
+}
+canvas.addEventListener('pointerdown',e=>{
+  const rect=canvas.getBoundingClientRect(), x=(e.clientX-rect.left)*canvas.width/rect.width-cx,
+    y=(e.clientY-rect.top)*canvas.height/rect.height-cy;
+  const a=Math.atan2(y,x)*180/Math.PI,d=Math.hypot(x,y)*range/radius;
+  if(a>=min&&a<=max&&d>=3&&d<range){targets.push({angle:Math.round(a),d:Math.round(d)});refresh();draw();}
+});
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume sweep':'Pause sweep';};
+$('clear').onclick=()=>{targets=[];seen.fill(0);report();refresh();draw();};
+$('add').onclick=()=>{targets.push({angle:25+Math.floor(Math.random()*131),d:7+Math.floor(Math.random()*39)});refresh();draw();};
+$('reset').onclick=()=>{reset();draw();};
+$('speed').oninput=()=>{$('speedLabel').textContent=$('speed').value+'°/s';};
+let last=performance.now();
+function frame(now){
+  if(!paused){
+    accumulated+=Math.min((now-last)/1000,.1)*Number($('speed').value);
+    while(accumulated>=1){step();accumulated--;}
+  }
+  last=now; draw();requestAnimationFrame(frame);
+}
+reset();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
