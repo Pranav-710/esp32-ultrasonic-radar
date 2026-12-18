@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="420" viewBox="0 0 1100 420" role="img" aria-labelledby="title desc">
+  <title id="title">ESP32 ultrasonic radar</title>
+  <desc id="desc">Animated illustrative radar with a 140-degree downward sweep, two range rings and simulated detections.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#08111d"/><stop offset="1" stop-color="#091e24"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#70ffce" stop-opacity=".3"/><stop offset="1" stop-color="#55efbe" stop-opacity="0"/></linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#416466" stroke-opacity=".16" stroke-width="1"/></pattern>
+    <clipPath id="panel"><rect x="514" y="26" width="560" height="368" rx="14"/></clipPath>
+    <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect x="1" y="1" width="1098" height="418" rx="20" fill="url(#bg)" stroke="#294d50"/>
+  <rect x="1" y="1" width="1098" height="418" rx="20" fill="url(#grid)"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <path d="M40 49h22" stroke="#68fac7" stroke-width="4"/>
+    <text x="75" y="54" fill="#68fac7" font-size="13" font-weight="700" letter-spacing="3">EMBEDDED PERCEPTION</text>
+    <text x="40" y="118" fill="#f1f8fa" font-size="45" font-weight="700">ESP32</text>
+    <text x="40" y="175" fill="#f1f8fa" font-size="45" font-weight="700">Ultrasonic Radar</text>
+    <text x="42" y="219" fill="#a4bac4" font-size="17">Servo-driven scanning and real-time OLED mapping</text>
+    <path d="M42 249H472" stroke="#315155"/>
+    <g font-family="monospace">
+      <text x="42" y="291" fill="#69f9c7" font-size="30" font-weight="700">140°</text>
+      <text x="42" y="314" fill="#9bb5bd" font-size="12">SCAN ARC</text>
+      <text x="199" y="291" fill="#69f9c7" font-size="30" font-weight="700">50 cm</text>
+      <text x="199" y="314" fill="#9bb5bd" font-size="12">DISPLAY LIMIT</text>
+      <text x="360" y="291" fill="#69f9c7" font-size="30" font-weight="700">1°</text>
+      <text x="360" y="314" fill="#9bb5bd" font-size="12">COMMAND STEP</text>
+    </g>
+    <text x="42" y="376" fill="#91a8b0" font-size="13">PROJECT BY PRANAV SINGH</text>
+  </g>
+  <rect x="514" y="26" width="560" height="368" rx="14" fill="#061215" stroke="#2d5154"/>
+  <g clip-path="url(#panel)">
+    <rect x="514" y="26" width="560" height="368" fill="url(#grid)"/>
+    <g stroke="#2d7064" fill="none" stroke-width="1">
+      <path d="M556 102a238 238 0 0 0 476 0" stroke="#52bda2" stroke-width="1.5"/>
+      <path d="M675 102a119 119 0 0 0 238 0"/>
+      <path d="M556 102h476" stroke="#345c59"/>
+      <path d="M794 102v238M794 102 626 270M794 102 962 270" stroke-dasharray="4 6"/>
+      <path d="M794 102 570.35 183.4M794 102 1017.65 183.4" stroke="#78c9ae" stroke-dasharray="4 5"/>
+    </g>
+    <g font-family="monospace" font-size="12" fill="#86b8ae">
+      <text x="797" y="44">ILLUSTRATIVE SCAN</text>
+      <text x="558" y="89">160°</text><text x="994" y="89">20°</text>
+      <text x="804" y="218">25cm</text><text x="804" y="332">50cm</text>
+    </g>
+    <g transform="translate(794 102)">
+      <g transform="rotate(20)">
+        <animateTransform attributeName="transform" type="rotate" values="20;160;20" dur="5s" repeatCount="indefinite"/>
+        <path d="M0 0H238A238 238 0 0 0 223.65 -81.4Z" fill="url(#beam)"/>
+        <path d="M0 0H238" stroke="#82ffcc" stroke-width="2" filter="url(#glow)"/>
+      </g>
+      <circle r="4" fill="#c0ffe7"/>
+    </g>
+    <g fill="#83ffd5" filter="url(#glow)">
+      <circle cx="915" cy="204" r="4"/><circle cx="903" cy="210" r="3"/>
+      <circle cx="772" cy="189" r="4"/><circle cx="765" cy="193" r="3"/>
+      <circle cx="640" cy="211" r="4"/><circle cx="647" cy="216" r="3"/>
+    </g>
+    <rect x="532" y="352" width="524" height="26" rx="4" fill="#10292b"/>
+    <text x="546" y="370" fill="#8fe9cb" font-family="monospace" font-size="12">SAMPLE ONLY</text>
+    <text x="1040" y="370" fill="#a4bac4" text-anchor="end" font-family="monospace" font-size="12">SH1106 • 128 × 64</text>
+  </g>
+</svg>
